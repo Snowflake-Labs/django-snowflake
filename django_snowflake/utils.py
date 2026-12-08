@@ -1,6 +1,13 @@
+from typing import Literal
+
 import django
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.version import get_version_tuple
+
+# Names of the environment variables read by the backend.
+ENV_RUNNING_DJANGOS_TEST_SUITE: Literal['RUNNING_DJANGOS_TEST_SUITE'] = 'RUNNING_DJANGOS_TEST_SUITE'
+ENV_SNOWFLAKE_SERVICE_NAME: Literal['SNOWFLAKE_SERVICE_NAME'] = 'SNOWFLAKE_SERVICE_NAME'
+ENV_SNOWFLAKE_HOST: Literal['SNOWFLAKE_HOST'] = 'SNOWFLAKE_HOST'
 
 
 def check_django_compatability():

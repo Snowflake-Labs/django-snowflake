@@ -17,6 +17,10 @@ from .features import DatabaseFeatures                      # NOQA isort:skip
 from .introspection import DatabaseIntrospection            # NOQA isort:skip
 from .operations import DatabaseOperations                  # NOQA isort:skip
 from .schema import DatabaseSchemaEditor                    # NOQA isort:skip
+from .utils import (                                        # NOQA isort:skip
+    ENV_RUNNING_DJANGOS_TEST_SUITE, ENV_SNOWFLAKE_HOST, ENV_SNOWFLAKE_SERVICE_NAME,
+)
+from ._telemetry import record_new_connection               # NOQA isort:skip
 
 
 class DatabaseWrapper(BaseDatabaseWrapper):
@@ -117,7 +121,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
             'interpolate_empty_sequences':  True,
             **settings_dict['OPTIONS'],
         }
-        if os.environ.get('RUNNING_DJANGOS_TEST_SUITE') != 'true':
+        if os.environ.get(ENV_RUNNING_DJANGOS_TEST_SUITE) != 'true':
             conn_params.setdefault('application', 'Django_SnowflakeConnector_%s' % __version__)
 
         if settings_dict['NAME']:
@@ -126,11 +130,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
         # Inside a Snowpark Container Services (SPCS) service, Snowflake
         # provides the OAuth token and host automatically, and USER isn't
         # required.
-        running_in_spcs = bool(os.environ.get('SNOWFLAKE_SERVICE_NAME'))
+        running_in_spcs = bool(os.environ.get(ENV_SNOWFLAKE_SERVICE_NAME))
 
         host = settings_dict.get('HOST')
         if not host and running_in_spcs:
-            host = os.environ.get('SNOWFLAKE_HOST')
+            host = os.environ.get(ENV_SNOWFLAKE_HOST)
         if host:
             conn_params['host'] = host
 
@@ -166,7 +170,9 @@ class DatabaseWrapper(BaseDatabaseWrapper):
 
     @async_unsafe
     def get_new_connection(self, conn_params):
-        return Database.connect(**conn_params)
+        connection = Database.connect(**conn_params)
+        record_new_connection(self.alias, self.settings_dict, connection)
+        return connection
 
     def ensure_timezone(self):
         if self.connection is None:
