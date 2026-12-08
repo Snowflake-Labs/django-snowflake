@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - '**.py'
+      - '.flake8'
+      - 'pyproject.toml'
       - '.github/workflows/linters.yml'
 
 permissions:
