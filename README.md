@@ -135,6 +135,30 @@ if you encounter an issue worth documenting.
 * Interval math with a null interval
   [crashes](https://github.com/Snowflake-Labs/django-snowflake/issues/26).
 
+## Telemetry
+
+The first time a process connects to a database (once per entry in `DATABASES`),
+django-snowflake sends a `django_new_connection` telemetry event to Snowflake
+through snowflake-connector-python (3.x, 4.x, and 5.x are supported). It
+contains:
+
+* the Django and django-snowflake versions,
+* the values of `CONN_MAX_AGE`, `ATOMIC_REQUESTS`, `AUTOCOMMIT`, and
+  `CONN_HEALTH_CHECKS`, and whether the process runs in Snowpark Container
+  Services,
+* the names of the keys in `OPTIONS`, plus the values of a short allow-list of
+  non-sensitive ones (such as `login_timeout` and `client_session_keep_alive`).
+
+Credentials and authentication options (for example `password`, `private_key`,
+`authenticator`, `token`) are left out entirely, as are the account, user,
+warehouse, database, schema, and host.
+
+Telemetry follows the connector's telemetry setting: set the Snowflake
+[`CLIENT_TELEMETRY_ENABLED`](https://docs.snowflake.com/en/sql-reference/parameters#client-telemetry-enabled)
+parameter to `FALSE` to turn it off. Failures to send telemetry never affect
+your connection, and are logged at `DEBUG` level by the
+`django_snowflake.telemetry` logger.
+
 ## Troubleshooting
 
 ### Debug logging

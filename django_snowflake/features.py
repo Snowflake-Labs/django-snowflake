@@ -2,6 +2,8 @@ from django.db import InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
 from django.utils.functional import cached_property
 
+from ._telemetry.dispatch import get_connector_major_version
+
 
 class DatabaseFeatures(BaseDatabaseFeatures):
     # Specifying a pk of zero is problematic because of the SELECT MAX(id)
@@ -75,12 +77,10 @@ class DatabaseFeatures(BaseDatabaseFeatures):
     }
     test_now_utc_template = 'SYSDATE()'
 
-    django_test_expected_failures = {
+    _django_test_expected_failures = {
         # Subquery issue to be investigated.
         'lookup.tests.LookupTests.test_exact_exists',
         'lookup.tests.LookupQueryingTests.test_filter_exists_lhs',
-        # "Binding data in type (event) is not supported." To be investigated.
-        'model_fields.test_charfield.TestCharField.test_assignment_from_choice_enum',
         # Binding data in type (safestring) is not supported.
         'i18n.tests.TestModels.test_safestr',
         # Invalid argument types for function '+': (INTERVAL, TIMESTAMP_NTZ(9))
@@ -213,6 +213,19 @@ class DatabaseFeatures(BaseDatabaseFeatures):
         # https://github.com/django/django/pull/20636/changes#r2789583220
         'proxy_models.tests.ProxyModelTests.test_proxy_included_in_ancestors',
     }
+
+    @cached_property
+    def django_test_expected_failures(self):
+        expected_failures = set(self._django_test_expected_failures)
+        major_version = get_connector_major_version()
+        if major_version is not None and major_version < 5:
+            # "Binding data in type (event) is not supported." The connector
+            # picks the binding by class name, so str-based Enum members fail.
+            # Connector 5.x binds them.
+            expected_failures.add(
+                'model_fields.test_charfield.TestCharField.test_assignment_from_choice_enum'
+            )
+        return expected_failures
 
     django_test_skips = {
         'Snowflake does not enforce FOREIGN KEY constraints.': {
