@@ -1,6 +1,7 @@
+from functools import cached_property
+
 from django.db import InterfaceError
 from django.db.backends.base.features import BaseDatabaseFeatures
-from django.utils.functional import cached_property
 
 from ._telemetry.dispatch import get_connector_major_version
 
